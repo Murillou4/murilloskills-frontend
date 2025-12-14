@@ -5,8 +5,11 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Progress } from "@/components/ui/progress";
+import { Skeleton } from "@/components/ui/skeleton";
 import { useAuth } from "@/hooks/useAuth";
 import { useToast } from "@/hooks/use-toast";
+import { useQuery } from "@tanstack/react-query";
+import type { UserBadge, Badge as BadgeType } from "@shared/schema";
 import { 
   Trophy, 
   Star, 
@@ -15,25 +18,61 @@ import {
   Calendar,
   Sword,
   Pickaxe,
-  Wheat
+  Wheat,
+  Award
 } from "lucide-react";
 import { motion } from "framer-motion";
+import { format } from "date-fns";
 
-const SAMPLE_BADGES = [
-  { id: "1", name: "Founding Member", description: "Joined during beta", rarity: "legendary", color: "bg-primary" },
-  { id: "2", name: "Bug Hunter", description: "Reported 5 bugs", rarity: "rare", color: "bg-chart-2" },
-  { id: "3", name: "Wiki Contributor", description: "Helped document skills", rarity: "epic", color: "bg-chart-3" },
+type UserBadgeWithBadge = UserBadge & { badge: BadgeType };
+
+const SAMPLE_BADGES: UserBadgeWithBadge[] = [
+  { 
+    id: "1", 
+    userId: "1", 
+    badgeId: "1", 
+    awardedAt: new Date(),
+    badge: { id: "1", name: "Founding Member", description: "Joined during beta", rarity: "legendary", iconName: "trophy", color: "primary" }
+  },
+  { 
+    id: "2", 
+    userId: "1", 
+    badgeId: "2", 
+    awardedAt: new Date(),
+    badge: { id: "2", name: "Bug Hunter", description: "Reported 5 bugs", rarity: "rare", iconName: "bug", color: "chart-2" }
+  },
+  { 
+    id: "3", 
+    userId: "1", 
+    badgeId: "3", 
+    awardedAt: new Date(),
+    badge: { id: "3", name: "Wiki Contributor", description: "Helped document skills", rarity: "epic", iconName: "book", color: "chart-3" }
+  },
 ];
 
 const SAMPLE_SKILLS = [
-  { id: "warrior", name: "Warrior", level: 45, icon: Sword, color: "bg-skill-warrior" },
-  { id: "miner", name: "Miner", level: 72, icon: Pickaxe, color: "bg-skill-miner" },
-  { id: "farmer", name: "Farmer", level: 38, icon: Wheat, color: "bg-skill-farmer" },
+  { id: "warrior", name: "Warrior", level: 45, icon: Sword, color: "skill-warrior" },
+  { id: "miner", name: "Miner", level: 72, icon: Pickaxe, color: "skill-miner" },
+  { id: "farmer", name: "Farmer", level: 38, icon: Wheat, color: "skill-farmer" },
 ];
+
+const rarityColors: Record<string, string> = {
+  common: "bg-muted text-muted-foreground",
+  rare: "bg-chart-2/20 text-chart-2",
+  epic: "bg-chart-3/20 text-chart-3",
+  legendary: "bg-primary/20 text-primary",
+};
 
 export default function Profile() {
   const { user, isAuthenticated, isLoading } = useAuth();
   const { toast } = useToast();
+
+  const { data: userBadges } = useQuery<UserBadgeWithBadge[]>({
+    queryKey: ["/api/users", user?.id, "badges"],
+    enabled: !!user?.id,
+  });
+
+  const badges = userBadges && userBadges.length > 0 ? userBadges : SAMPLE_BADGES;
 
   useEffect(() => {
     if (!isLoading && !isAuthenticated) {
@@ -52,8 +91,29 @@ export default function Profile() {
     return (
       <div className="min-h-screen flex flex-col">
         <Header />
-        <main className="flex-1 flex items-center justify-center">
-          <div className="animate-pulse text-muted-foreground">Loading profile...</div>
+        <main className="flex-1 py-12 px-4">
+          <div className="mx-auto max-w-4xl space-y-8">
+            <Card>
+              <CardContent className="p-8">
+                <div className="flex flex-col md:flex-row md:items-center gap-6">
+                  <Skeleton className="h-24 w-24 rounded-full" />
+                  <div className="flex-1 space-y-3">
+                    <Skeleton className="h-8 w-48" />
+                    <Skeleton className="h-4 w-32" />
+                    <div className="flex gap-4">
+                      <Skeleton className="h-4 w-24" />
+                      <Skeleton className="h-4 w-24" />
+                    </div>
+                  </div>
+                  <div className="space-y-2">
+                    <Skeleton className="h-10 w-16" />
+                    <Skeleton className="h-4 w-20" />
+                    <Skeleton className="h-2 w-32" />
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          </div>
         </main>
         <Footer />
       </div>
@@ -101,7 +161,7 @@ export default function Profile() {
                     <div className="flex flex-wrap items-center gap-4 text-sm text-muted-foreground">
                       <div className="flex items-center gap-2">
                         <Calendar className="h-4 w-4" />
-                        <span>Joined {new Date(user.createdAt!).toLocaleDateString()}</span>
+                        <span>Joined {user.createdAt ? format(new Date(user.createdAt), "MMM d, yyyy") : "recently"}</span>
                       </div>
                       <div className="flex items-center gap-2">
                         <Star className="h-4 w-4 text-primary" />
@@ -144,8 +204,8 @@ export default function Profile() {
                       <div key={skill.id} className="space-y-2">
                         <div className="flex items-center justify-between">
                           <div className="flex items-center gap-2">
-                            <div className={`flex h-8 w-8 items-center justify-center rounded-md ${skill.color}/20`}>
-                              <Icon className={`h-4 w-4`} style={{ color: `hsl(var(--${skill.color.replace("bg-", "")}))` }} />
+                            <div className={`flex h-8 w-8 items-center justify-center rounded-md bg-${skill.color}/20`}>
+                              <Icon className="h-4 w-4" />
                             </div>
                             <span className="font-medium">{skill.name}</span>
                           </div>
@@ -175,20 +235,29 @@ export default function Profile() {
                   </CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-3">
-                  {SAMPLE_BADGES.map(badge => (
-                    <div key={badge.id} className="flex items-center gap-3">
-                      <div className={`flex h-10 w-10 items-center justify-center rounded-md ${badge.color}/20`}>
-                        <Trophy className={`h-5 w-5`} style={{ color: `hsl(var(--${badge.color.replace("bg-", "")}))` }} />
-                      </div>
-                      <div className="flex-1">
-                        <div className="flex items-center gap-2">
-                          <span className="font-medium text-sm">{badge.name}</span>
-                          <Badge size="sm" variant="outline">{badge.rarity}</Badge>
-                        </div>
-                        <p className="text-xs text-muted-foreground">{badge.description}</p>
-                      </div>
+                  {badges.length === 0 ? (
+                    <div className="text-center py-8">
+                      <Award className="h-12 w-12 mx-auto mb-4 text-muted-foreground" />
+                      <p className="text-sm text-muted-foreground">No badges earned yet. Keep participating!</p>
                     </div>
-                  ))}
+                  ) : (
+                    badges.map(userBadge => (
+                      <div key={userBadge.id} className="flex items-center gap-3">
+                        <div className={`flex h-10 w-10 items-center justify-center rounded-md bg-${userBadge.badge.color}/20`}>
+                          <Trophy className="h-5 w-5" />
+                        </div>
+                        <div className="flex-1">
+                          <div className="flex items-center gap-2">
+                            <span className="font-medium text-sm">{userBadge.badge.name}</span>
+                            <Badge size="sm" variant="outline" className={rarityColors[userBadge.badge.rarity]}>
+                              {userBadge.badge.rarity}
+                            </Badge>
+                          </div>
+                          <p className="text-xs text-muted-foreground">{userBadge.badge.description}</p>
+                        </div>
+                      </div>
+                    ))
+                  )}
                 </CardContent>
               </Card>
             </motion.div>
@@ -209,29 +278,29 @@ export default function Profile() {
                       <div className="flex items-center justify-center mb-2">
                         <MessageSquare className="h-5 w-5 text-chart-2" />
                       </div>
-                      <div className="text-2xl font-bold">12</div>
+                      <div className="text-2xl font-bold">0</div>
                       <div className="text-xs text-muted-foreground">Posts</div>
                     </div>
                     <div className="text-center p-4 rounded-md bg-muted/50">
                       <div className="flex items-center justify-center mb-2">
                         <MessageSquare className="h-5 w-5 text-chart-3" />
                       </div>
-                      <div className="text-2xl font-bold">47</div>
+                      <div className="text-2xl font-bold">0</div>
                       <div className="text-xs text-muted-foreground">Comments</div>
                     </div>
                     <div className="text-center p-4 rounded-md bg-muted/50">
                       <div className="flex items-center justify-center mb-2">
                         <ThumbsUp className="h-5 w-5 text-chart-1" />
                       </div>
-                      <div className="text-2xl font-bold">156</div>
+                      <div className="text-2xl font-bold">0</div>
                       <div className="text-xs text-muted-foreground">Likes Given</div>
                     </div>
                     <div className="text-center p-4 rounded-md bg-muted/50">
                       <div className="flex items-center justify-center mb-2">
                         <Star className="h-5 w-5 text-primary" />
                       </div>
-                      <div className="text-2xl font-bold">89</div>
-                      <div className="text-xs text-muted-foreground">Likes Received</div>
+                      <div className="text-2xl font-bold">{reputation}</div>
+                      <div className="text-xs text-muted-foreground">Reputation</div>
                     </div>
                   </div>
                 </CardContent>

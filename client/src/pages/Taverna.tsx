@@ -1,12 +1,13 @@
 import { useState } from "react";
 import { Header } from "@/components/layout/Header";
 import { Footer } from "@/components/layout/Footer";
-import { Card, CardContent, CardHeader } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Skeleton } from "@/components/ui/skeleton";
 import { 
   Dialog, 
   DialogContent, 
@@ -22,6 +23,11 @@ import {
   SelectValue 
 } from "@/components/ui/select";
 import { useAuth } from "@/hooks/useAuth";
+import { useToast } from "@/hooks/use-toast";
+import { useQuery, useMutation } from "@tanstack/react-query";
+import { apiRequest, queryClient } from "@/lib/queryClient";
+import { isUnauthorizedError } from "@/lib/authUtils";
+import type { Post, User } from "@shared/schema";
 import { 
   Plus, 
   ArrowUp, 
@@ -32,54 +38,17 @@ import {
   Lightbulb,
   Bug,
   Hammer,
-  MessageCircle
+  MessageCircle,
+  Loader2
 } from "lucide-react";
 import { motion } from "framer-motion";
+import { formatDistanceToNow } from "date-fns";
 
 const CATEGORIES = [
   { id: "suggestions", label: "Suggestions", icon: Lightbulb, color: "bg-chart-4" },
   { id: "bugs", label: "Bug Reports", icon: Bug, color: "bg-destructive" },
   { id: "builds", label: "Builds & Guides", icon: Hammer, color: "bg-chart-1" },
   { id: "off-topic", label: "Off Topic", icon: MessageCircle, color: "bg-chart-2" },
-];
-
-const SAMPLE_POSTS = [
-  {
-    id: "1",
-    title: "Suggestion: Add a Cooking skill",
-    content: "It would be amazing to have a Cooking skill that works with the Farmer skill. You could cook food for better buffs, maybe even create potions...",
-    category: "suggestions",
-    author: { name: "MinecraftFan42", avatar: null },
-    upvotes: 47,
-    downvotes: 3,
-    comments: 12,
-    status: "in-development",
-    createdAt: "2 hours ago",
-  },
-  {
-    id: "2",
-    title: "Bug: Ore Scanner not highlighting ancient debris",
-    content: "When using the Miner's Ore Scanner ability in the Nether, ancient debris blocks are not being highlighted like other ores...",
-    category: "bugs",
-    author: { name: "NetherExplorer", avatar: null },
-    upvotes: 23,
-    downvotes: 1,
-    comments: 8,
-    status: "open",
-    createdAt: "5 hours ago",
-  },
-  {
-    id: "3",
-    title: "My Warrior + Miner + Blacksmith build guide",
-    content: "After 100+ hours with this build, I can say it's the most versatile for both combat and resource gathering. Here's my complete guide...",
-    category: "builds",
-    author: { name: "ProGamer2024", avatar: null },
-    upvotes: 89,
-    downvotes: 7,
-    comments: 34,
-    status: null,
-    createdAt: "1 day ago",
-  },
 ];
 
 const statusColors: Record<string, string> = {
@@ -89,14 +58,75 @@ const statusColors: Record<string, string> = {
   "closed": "bg-destructive/20 text-destructive",
 };
 
+type PostWithAuthor = Post & { author: User };
+
 export default function Taverna() {
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated, user } = useAuth();
+  const { toast } = useToast();
   const [selectedCategory, setSelectedCategory] = useState<string>("all");
   const [createDialogOpen, setCreateDialogOpen] = useState(false);
+  const [newPost, setNewPost] = useState({ category: "", title: "", content: "" });
+
+  const { data: posts = [], isLoading } = useQuery<PostWithAuthor[]>({
+    queryKey: ["/api/posts"],
+  });
+
+  const createPostMutation = useMutation({
+    mutationFn: async (data: { title: string; content: string; category: string }) => {
+      await apiRequest("/api/posts", {
+        method: "POST",
+        body: JSON.stringify(data),
+        headers: { "Content-Type": "application/json" },
+      });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/posts"] });
+      setCreateDialogOpen(false);
+      setNewPost({ category: "", title: "", content: "" });
+      toast({ title: "Post created!", description: "Your post is now visible to the community." });
+    },
+    onError: (error) => {
+      if (isUnauthorizedError(error)) {
+        toast({ title: "Unauthorized", description: "Logging in again...", variant: "destructive" });
+        setTimeout(() => { window.location.href = "/api/login"; }, 500);
+        return;
+      }
+      toast({ title: "Error", description: "Failed to create post", variant: "destructive" });
+    },
+  });
+
+  const voteMutation = useMutation({
+    mutationFn: async ({ postId, value }: { postId: string; value: number }) => {
+      await apiRequest(`/api/posts/${postId}/vote`, {
+        method: "POST",
+        body: JSON.stringify({ value }),
+        headers: { "Content-Type": "application/json" },
+      });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/posts"] });
+    },
+    onError: (error) => {
+      if (isUnauthorizedError(error)) {
+        toast({ title: "Unauthorized", description: "Please log in to vote", variant: "destructive" });
+        return;
+      }
+      toast({ title: "Error", description: "Failed to vote", variant: "destructive" });
+    },
+  });
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newPost.category || !newPost.title || !newPost.content) {
+      toast({ title: "Error", description: "Please fill in all fields", variant: "destructive" });
+      return;
+    }
+    createPostMutation.mutate(newPost);
+  };
 
   const filteredPosts = selectedCategory === "all" 
-    ? SAMPLE_POSTS 
-    : SAMPLE_POSTS.filter(post => post.category === selectedCategory);
+    ? posts 
+    : posts.filter(post => post.category === selectedCategory);
 
   return (
     <div className="min-h-screen flex flex-col">
@@ -123,11 +153,11 @@ export default function Taverna() {
                   <DialogTitle>Create a Post</DialogTitle>
                 </DialogHeader>
                 {isAuthenticated ? (
-                  <form className="space-y-4">
+                  <form className="space-y-4" onSubmit={handleSubmit}>
                     <div className="space-y-2">
                       <label className="text-sm font-medium">Category</label>
-                      <Select>
-                        <SelectTrigger>
+                      <Select value={newPost.category} onValueChange={(value) => setNewPost(p => ({ ...p, category: value }))}>
+                        <SelectTrigger data-testid="select-category">
                           <SelectValue placeholder="Select category" />
                         </SelectTrigger>
                         <SelectContent>
@@ -141,7 +171,12 @@ export default function Taverna() {
                     </div>
                     <div className="space-y-2">
                       <label className="text-sm font-medium">Title</label>
-                      <Input placeholder="Enter your post title" data-testid="input-post-title" />
+                      <Input 
+                        placeholder="Enter your post title" 
+                        data-testid="input-post-title"
+                        value={newPost.title}
+                        onChange={(e) => setNewPost(p => ({ ...p, title: e.target.value }))}
+                      />
                     </div>
                     <div className="space-y-2">
                       <label className="text-sm font-medium">Content</label>
@@ -149,13 +184,16 @@ export default function Taverna() {
                         placeholder="Share your thoughts..."
                         className="min-h-32"
                         data-testid="input-post-content"
+                        value={newPost.content}
+                        onChange={(e) => setNewPost(p => ({ ...p, content: e.target.value }))}
                       />
                     </div>
                     <div className="flex justify-end gap-2">
                       <Button variant="outline" type="button" onClick={() => setCreateDialogOpen(false)}>
                         Cancel
                       </Button>
-                      <Button type="submit" data-testid="button-submit-post">
+                      <Button type="submit" data-testid="button-submit-post" disabled={createPostMutation.isPending}>
+                        {createPostMutation.isPending && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
                         Post
                       </Button>
                     </div>
@@ -196,74 +234,114 @@ export default function Taverna() {
           </div>
 
           <div className="space-y-4">
-            {filteredPosts.map((post, index) => {
-              const category = CATEGORIES.find(c => c.id === post.category);
-              const CategoryIcon = category?.icon || MessageCircle;
-
-              return (
-                <motion.div
-                  key={post.id}
-                  initial={{ opacity: 0, y: 20 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ delay: index * 0.05, duration: 0.3 }}
-                >
-                  <Card className="hover:-translate-y-0.5 transition-transform cursor-pointer">
-                    <CardContent className="p-4">
-                      <div className="flex gap-4">
-                        <div className="flex flex-col items-center gap-1 text-sm">
-                          <Button variant="ghost" size="icon" className="h-8 w-8" data-testid={`button-upvote-${post.id}`}>
-                            <ArrowUp className="h-4 w-4" />
-                          </Button>
-                          <span className="font-medium">{post.upvotes - post.downvotes}</span>
-                          <Button variant="ghost" size="icon" className="h-8 w-8" data-testid={`button-downvote-${post.id}`}>
-                            <ArrowDown className="h-4 w-4" />
-                          </Button>
-                        </div>
-
-                        <div className="flex-1 min-w-0">
-                          <div className="flex flex-wrap items-center gap-2 mb-2">
-                            <Badge size="sm" className={category?.color}>
-                              <CategoryIcon className="h-3 w-3 mr-1" />
-                              {category?.label}
-                            </Badge>
-                            {post.status && (
-                              <Badge size="sm" variant="outline" className={statusColors[post.status]}>
-                                {post.status.replace("-", " ")}
-                              </Badge>
-                            )}
-                          </div>
-
-                          <h3 className="font-semibold mb-2 line-clamp-1">{post.title}</h3>
-                          <p className="text-sm text-muted-foreground line-clamp-2 mb-3">
-                            {post.content}
-                          </p>
-
-                          <div className="flex flex-wrap items-center gap-4 text-sm text-muted-foreground">
-                            <div className="flex items-center gap-2">
-                              <Avatar className="h-5 w-5">
-                                <AvatarImage src={post.author.avatar || undefined} />
-                                <AvatarFallback className="text-xs">
-                                  {post.author.name[0]}
-                                </AvatarFallback>
-                              </Avatar>
-                              <span>{post.author.name}</span>
-                            </div>
-                            <div className="flex items-center gap-1">
-                              <MessageSquare className="h-4 w-4" />
-                              <span>{post.comments}</span>
-                            </div>
-                            <div className="flex items-center gap-1">
-                              <Clock className="h-4 w-4" />
-                              <span>{post.createdAt}</span>
-                            </div>
-                          </div>
-                        </div>
+            {isLoading ? (
+              Array.from({ length: 3 }).map((_, i) => (
+                <Card key={i}>
+                  <CardContent className="p-4">
+                    <div className="flex gap-4">
+                      <Skeleton className="h-20 w-12" />
+                      <div className="flex-1 space-y-3">
+                        <Skeleton className="h-5 w-24" />
+                        <Skeleton className="h-6 w-3/4" />
+                        <Skeleton className="h-4 w-full" />
+                        <Skeleton className="h-4 w-1/2" />
                       </div>
-                    </CardContent>
-                  </Card>
-                </motion.div>
-              );
-            })}
+                    </div>
+                  </CardContent>
+                </Card>
+              ))
+            ) : filteredPosts.length === 0 ? (
+              <Card>
+                <CardContent className="py-12 text-center">
+                  <MessageCircle className="h-12 w-12 mx-auto mb-4 text-muted-foreground" />
+                  <p className="text-muted-foreground">No posts yet. Be the first to start a discussion!</p>
+                </CardContent>
+              </Card>
+            ) : (
+              filteredPosts.map((post, index) => {
+                const category = CATEGORIES.find(c => c.id === post.category);
+                const CategoryIcon = category?.icon || MessageCircle;
+                const voteScore = (post.upvotes || 0) - (post.downvotes || 0);
+
+                return (
+                  <motion.div
+                    key={post.id}
+                    initial={{ opacity: 0, y: 20 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ delay: index * 0.05, duration: 0.3 }}
+                  >
+                    <Card className="hover:-translate-y-0.5 transition-transform cursor-pointer">
+                      <CardContent className="p-4">
+                        <div className="flex gap-4">
+                          <div className="flex flex-col items-center gap-1 text-sm">
+                            <Button 
+                              variant="ghost" 
+                              size="icon" 
+                              className="h-8 w-8" 
+                              data-testid={`button-upvote-${post.id}`}
+                              onClick={() => isAuthenticated && voteMutation.mutate({ postId: post.id, value: 1 })}
+                              disabled={voteMutation.isPending}
+                            >
+                              <ArrowUp className="h-4 w-4" />
+                            </Button>
+                            <span className="font-medium">{voteScore}</span>
+                            <Button 
+                              variant="ghost" 
+                              size="icon" 
+                              className="h-8 w-8" 
+                              data-testid={`button-downvote-${post.id}`}
+                              onClick={() => isAuthenticated && voteMutation.mutate({ postId: post.id, value: -1 })}
+                              disabled={voteMutation.isPending}
+                            >
+                              <ArrowDown className="h-4 w-4" />
+                            </Button>
+                          </div>
+
+                          <div className="flex-1 min-w-0">
+                            <div className="flex flex-wrap items-center gap-2 mb-2">
+                              <Badge size="sm" className={category?.color}>
+                                <CategoryIcon className="h-3 w-3 mr-1" />
+                                {category?.label}
+                              </Badge>
+                              {post.status && (
+                                <Badge size="sm" variant="outline" className={statusColors[post.status]}>
+                                  {post.status.replace("-", " ")}
+                                </Badge>
+                              )}
+                            </div>
+
+                            <h3 className="font-semibold mb-2 line-clamp-1">{post.title}</h3>
+                            <p className="text-sm text-muted-foreground line-clamp-2 mb-3">
+                              {post.content}
+                            </p>
+
+                            <div className="flex flex-wrap items-center gap-4 text-sm text-muted-foreground">
+                              <div className="flex items-center gap-2">
+                                <Avatar className="h-5 w-5">
+                                  <AvatarImage src={post.author.profileImageUrl || undefined} />
+                                  <AvatarFallback className="text-xs">
+                                    {post.author.firstName?.[0] || post.author.email?.[0] || "U"}
+                                  </AvatarFallback>
+                                </Avatar>
+                                <span>{post.author.firstName || post.author.email?.split("@")[0] || "Anonymous"}</span>
+                              </div>
+                              <div className="flex items-center gap-1">
+                                <MessageSquare className="h-4 w-4" />
+                                <span>0</span>
+                              </div>
+                              <div className="flex items-center gap-1">
+                                <Clock className="h-4 w-4" />
+                                <span>{post.createdAt ? formatDistanceToNow(new Date(post.createdAt), { addSuffix: true }) : "just now"}</span>
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+                      </CardContent>
+                    </Card>
+                  </motion.div>
+                );
+              })
+            )}
           </div>
         </div>
       </main>
