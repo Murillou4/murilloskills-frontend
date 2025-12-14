@@ -67,7 +67,7 @@ export default function Taverna() {
   const [createDialogOpen, setCreateDialogOpen] = useState(false);
   const [newPost, setNewPost] = useState({ category: "", title: "", content: "" });
 
-  const { data: posts = [], isLoading } = useQuery<PostWithAuthor[]>({
+  const { data: posts = [], isLoading, isError, error } = useQuery<PostWithAuthor[]>({
     queryKey: ["/api/posts"],
   });
 
@@ -250,6 +250,14 @@ export default function Taverna() {
                   </CardContent>
                 </Card>
               ))
+            ) : isError ? (
+              <Card>
+                <CardContent className="py-12 text-center">
+                  <MessageCircle className="h-12 w-12 mx-auto mb-4 text-destructive" />
+                  <p className="text-destructive font-medium mb-2">Failed to load posts</p>
+                  <p className="text-muted-foreground text-sm">Please try refreshing the page</p>
+                </CardContent>
+              </Card>
             ) : filteredPosts.length === 0 ? (
               <Card>
                 <CardContent className="py-12 text-center">

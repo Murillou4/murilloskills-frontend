@@ -8,45 +8,6 @@ import { useQuery } from "@tanstack/react-query";
 import type { DailyChallenge } from "@shared/schema";
 import { differenceInHours, differenceInMinutes } from "date-fns";
 
-const SAMPLE_CHALLENGES: DailyChallenge[] = [
-  {
-    id: "1",
-    title: "Zombie Slayer",
-    description: "Defeat 100 zombies",
-    skillType: "warrior",
-    targetAmount: 100,
-    currentProgress: 67,
-    rewardXp: 500,
-    isActive: true,
-    expiresAt: new Date(Date.now() + 8 * 60 * 60 * 1000),
-    createdAt: new Date(),
-  },
-  {
-    id: "2",
-    title: "Deep Miner",
-    description: "Mine 50 iron ore below Y=0",
-    skillType: "miner",
-    targetAmount: 50,
-    currentProgress: 32,
-    rewardXp: 350,
-    isActive: true,
-    expiresAt: new Date(Date.now() + 8 * 60 * 60 * 1000),
-    createdAt: new Date(),
-  },
-  {
-    id: "3",
-    title: "Master Angler",
-    description: "Catch 25 fish",
-    skillType: "fisher",
-    targetAmount: 25,
-    currentProgress: 25,
-    rewardXp: 250,
-    isActive: true,
-    expiresAt: new Date(Date.now() + 8 * 60 * 60 * 1000),
-    createdAt: new Date(),
-  },
-];
-
 const skillColors: Record<string, string> = {
   warrior: "bg-skill-warrior text-black",
   miner: "bg-skill-miner text-white",
@@ -70,12 +31,12 @@ function formatTimeLeft(expiresAt: Date | null): string {
 }
 
 export function DailyChallenges() {
-  const { data: challenges, isLoading } = useQuery<DailyChallenge[]>({
+  const { data: challenges = [], isLoading, isError } = useQuery<DailyChallenge[]>({
     queryKey: ["/api/challenges"],
   });
 
-  const displayChallenges = challenges && challenges.length > 0 ? challenges : SAMPLE_CHALLENGES;
-  const timeLeft = displayChallenges[0]?.expiresAt ? formatTimeLeft(displayChallenges[0].expiresAt) : "8h 23m";
+  const displayChallenges = challenges;
+  const timeLeft = displayChallenges[0]?.expiresAt ? formatTimeLeft(displayChallenges[0].expiresAt) : "--";
 
   return (
     <section className="bg-card py-16 md:py-24">
@@ -109,6 +70,14 @@ export function DailyChallenges() {
                 </CardContent>
               </Card>
             ))
+          ) : isError ? (
+            <Card className="md:col-span-3">
+              <CardContent className="py-12 text-center">
+                <Target className="h-12 w-12 mx-auto mb-4 text-destructive" />
+                <p className="text-destructive font-medium mb-2">Failed to load challenges</p>
+                <p className="text-muted-foreground text-sm">Please try refreshing the page</p>
+              </CardContent>
+            </Card>
           ) : displayChallenges.length === 0 ? (
             <Card className="md:col-span-3">
               <CardContent className="py-12 text-center">

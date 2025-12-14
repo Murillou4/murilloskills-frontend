@@ -26,30 +26,6 @@ import { format } from "date-fns";
 
 type UserBadgeWithBadge = UserBadge & { badge: BadgeType };
 
-const SAMPLE_BADGES: UserBadgeWithBadge[] = [
-  { 
-    id: "1", 
-    userId: "1", 
-    badgeId: "1", 
-    awardedAt: new Date(),
-    badge: { id: "1", name: "Founding Member", description: "Joined during beta", rarity: "legendary", iconName: "trophy", color: "primary" }
-  },
-  { 
-    id: "2", 
-    userId: "1", 
-    badgeId: "2", 
-    awardedAt: new Date(),
-    badge: { id: "2", name: "Bug Hunter", description: "Reported 5 bugs", rarity: "rare", iconName: "bug", color: "chart-2" }
-  },
-  { 
-    id: "3", 
-    userId: "1", 
-    badgeId: "3", 
-    awardedAt: new Date(),
-    badge: { id: "3", name: "Wiki Contributor", description: "Helped document skills", rarity: "epic", iconName: "book", color: "chart-3" }
-  },
-];
-
 const SAMPLE_SKILLS = [
   { id: "warrior", name: "Warrior", level: 45, icon: Sword, color: "skill-warrior" },
   { id: "miner", name: "Miner", level: 72, icon: Pickaxe, color: "skill-miner" },
@@ -67,12 +43,12 @@ export default function Profile() {
   const { user, isAuthenticated, isLoading } = useAuth();
   const { toast } = useToast();
 
-  const { data: userBadges } = useQuery<UserBadgeWithBadge[]>({
+  const { data: userBadges = [], isLoading: badgesLoading, isError: badgesError } = useQuery<UserBadgeWithBadge[]>({
     queryKey: ["/api/users", user?.id, "badges"],
     enabled: !!user?.id,
   });
 
-  const badges = userBadges && userBadges.length > 0 ? userBadges : SAMPLE_BADGES;
+  const badges = userBadges;
 
   useEffect(() => {
     if (!isLoading && !isAuthenticated) {
@@ -235,7 +211,24 @@ export default function Profile() {
                   </CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-3">
-                  {badges.length === 0 ? (
+                  {badgesLoading ? (
+                    <div className="space-y-3">
+                      {Array.from({ length: 3 }).map((_, i) => (
+                        <div key={i} className="flex items-center gap-3">
+                          <Skeleton className="h-10 w-10 rounded-md" />
+                          <div className="flex-1 space-y-2">
+                            <Skeleton className="h-4 w-32" />
+                            <Skeleton className="h-3 w-48" />
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  ) : badgesError ? (
+                    <div className="text-center py-8">
+                      <Award className="h-12 w-12 mx-auto mb-4 text-destructive" />
+                      <p className="text-sm text-destructive">Failed to load badges</p>
+                    </div>
+                  ) : badges.length === 0 ? (
                     <div className="text-center py-8">
                       <Award className="h-12 w-12 mx-auto mb-4 text-muted-foreground" />
                       <p className="text-sm text-muted-foreground">No badges earned yet. Keep participating!</p>

@@ -22,92 +22,14 @@ const categoryColors: Record<string, string> = {
   "behind-scenes": "bg-chart-4",
 };
 
-const SAMPLE_POSTS: BlogPostWithAuthor[] = [
-  {
-    id: "1",
-    title: "MurilloSkills 1.0 Release Notes",
-    slug: "murilloskills-1-0-release",
-    excerpt: "After months of development, we're excited to announce the official 1.0 release. This update includes all 8 skills, the prestige system, and daily challenges.",
-    content: "",
-    category: "updates",
-    featuredImage: null,
-    authorId: null,
-    isPublished: true,
-    publishedAt: new Date("2025-12-10"),
-    createdAt: new Date("2025-12-10"),
-    updatedAt: new Date("2025-12-10"),
-    author: null,
-  },
-  {
-    id: "2",
-    title: "Getting Started with MurilloSkills",
-    slug: "getting-started",
-    excerpt: "A complete beginner's guide to installing the mod and leveling your first skills efficiently.",
-    content: "",
-    category: "tutorials",
-    featuredImage: null,
-    authorId: null,
-    isPublished: true,
-    publishedAt: new Date("2025-12-08"),
-    createdAt: new Date("2025-12-08"),
-    updatedAt: new Date("2025-12-08"),
-    author: null,
-  },
-  {
-    id: "3",
-    title: "Top 5 Skill Combinations for New Players",
-    slug: "top-skill-combinations",
-    excerpt: "Not sure which 3 skills to pick? Here are the best beginner-friendly combinations with their synergies explained.",
-    content: "",
-    category: "tutorials",
-    featuredImage: null,
-    authorId: null,
-    isPublished: true,
-    publishedAt: new Date("2025-12-05"),
-    createdAt: new Date("2025-12-05"),
-    updatedAt: new Date("2025-12-05"),
-    author: null,
-  },
-  {
-    id: "4",
-    title: "How We Balanced the Skill System",
-    slug: "balancing-skills",
-    excerpt: "A deep dive into our balancing philosophy and how we made sure each skill is viable.",
-    content: "",
-    category: "behind-scenes",
-    featuredImage: null,
-    authorId: null,
-    isPublished: true,
-    publishedAt: new Date("2025-12-01"),
-    createdAt: new Date("2025-12-01"),
-    updatedAt: new Date("2025-12-01"),
-    author: null,
-  },
-  {
-    id: "5",
-    title: "Community Spotlight: Amazing Builds",
-    slug: "community-spotlight-builds",
-    excerpt: "Showcasing incredible builds created by our community using the Builder skill.",
-    content: "",
-    category: "community",
-    featuredImage: null,
-    authorId: null,
-    isPublished: true,
-    publishedAt: new Date("2025-11-28"),
-    createdAt: new Date("2025-11-28"),
-    updatedAt: new Date("2025-11-28"),
-    author: null,
-  },
-];
-
 export default function Blog() {
   const [selectedCategory, setSelectedCategory] = useState("All");
 
-  const { data: blogPosts, isLoading } = useQuery<BlogPostWithAuthor[]>({
+  const { data: blogPosts = [], isLoading, isError } = useQuery<BlogPostWithAuthor[]>({
     queryKey: ["/api/blog"],
   });
 
-  const posts = blogPosts && blogPosts.length > 0 ? blogPosts : SAMPLE_POSTS;
+  const posts = blogPosts;
 
   const filteredPosts = selectedCategory === "All" 
     ? posts 
@@ -140,6 +62,21 @@ export default function Blog() {
                 </CardContent>
               </Card>
             </div>
+          ) : isError ? (
+            <Card className="mb-12">
+              <CardContent className="py-12 text-center">
+                <FileText className="h-12 w-12 mx-auto mb-4 text-destructive" />
+                <p className="text-destructive font-medium mb-2">Failed to load blog posts</p>
+                <p className="text-muted-foreground text-sm">Please try refreshing the page</p>
+              </CardContent>
+            </Card>
+          ) : posts.length === 0 ? (
+            <Card className="mb-12">
+              <CardContent className="py-12 text-center">
+                <FileText className="h-12 w-12 mx-auto mb-4 text-muted-foreground" />
+                <p className="text-muted-foreground">No blog posts yet. Check back soon!</p>
+              </CardContent>
+            </Card>
           ) : selectedCategory === "All" && featuredPost && (
             <motion.div
               initial={{ opacity: 0, y: 20 }}
@@ -209,7 +146,7 @@ export default function Blog() {
                 </Card>
               ))}
             </div>
-          ) : regularPosts.length === 0 ? (
+          ) : isError ? null : regularPosts.length === 0 ? (
             <Card>
               <CardContent className="py-12 text-center">
                 <FileText className="h-12 w-12 mx-auto mb-4 text-muted-foreground" />
