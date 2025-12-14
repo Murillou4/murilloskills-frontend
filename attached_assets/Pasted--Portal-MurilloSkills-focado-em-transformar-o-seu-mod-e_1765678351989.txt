@@ -1,0 +1,129 @@
+"Portal MurilloSkills", focado em transformar o seu mod em uma marca e criar uma comunidade engajada. O foco será em Next.js (App Router), performance, estética "Gaming/RPG" e ferramentas sociais.
+
+🎨 Fase 1: Identidade Visual e UX (O "Vibe")
+O site não pode parecer corporativo. Ele precisa ter a alma do Minecraft e do seu RPG.
+
+Tema Visual (Dark/RPG UI):
+
+Cores: Base escura (Cinza ardósia/Obsidiana) com acentos das cores das Skills (Dourado para Warrior, Verde para Farmer, Azul Ciano para Fisher, etc.).
+
+Tipografia: Uma fonte "Pixel Art" para títulos (ex: Minecraftia ou Press Start 2P) e uma Sans-Serif limpa (ex: Inter ou Geist) para leitura longa.
+
+Componentes: Botões que parecem botões do Minecraft (com hover state pixelado) e cards com bordas que lembram o inventário.
+
+Tecnologias de Design:
+
+Tailwind CSS: Para estilização rápida.
+
+Framer Motion: Para animações suaves (ex: cards de skills flutuando, barra de XP carregando ao rolar a página).
+
+Minecraft Skin Viewer (React-skinview3d): Para renderizar a skin do jogador em 3D no perfil.
+
+🛠️ Fase 2: Arquitetura Técnica (Next.js Stack)
+Framework: Next.js 15 (App Router).
+
+Linguagem: TypeScript (estritamente tipado, igual ao seu mod).
+
+Banco de Dados: Supabase (PostgreSQL). É excelente para lidar com usuários, tempo real e é fácil de integrar.
+
+Autenticação: Clerk ou NextAuth (Auth.js).
+
+Feature Vital: Login com Discord (para sincronizar cargos) e, se possível, validação de conta Minecraft (via Microsoft).
+
+CMS (Blog): Sanity.io ou MDX local. MDX é ótimo se você quiser escrever os posts como arquivos no projeto (como o README do seu mod).
+
+🚀 Fase 3: Funcionalidades Principais (O "Core")
+1. A Home "Imersiva"
+Hero Section: Um vídeo de fundo (gameplay do mod) com o logo animado e botões "Baixar Mod" e "Entrar na Guilda" (Discord/Login).
+
+Desafios do Dia (Sincronia):
+
+Já que seu mod tem DailyChallengeManager, crie uma seção no site que mostra quais são os desafios de hoje.
+
+Criativo: Se você conseguir criar uma API simples no servidor do mod, o site pode mostrar o status global (ex: "A comunidade já matou 5.000 zumbis hoje").
+
+2. O Blog (Devlog e Lore)
+Categorias: Updates, Tutoriais, Histórias da Comunidade, Bastidores.
+
+Comentários: Sistema de comentários integrado (estilo fórum) onde o usuário ganha "XP de Site" ao comentar.
+
+3. A Wiki Interativa (A "Murillopédia")
+Não faça uma wiki de texto chata. Faça algo visual.
+
+Skill Trees Interativas: Uma página para cada Skill (Miner, Warrior, etc.). O usuário clica na skill e vê a árvore de progressão, os perks de nível 10, 25, 50, 100 e as habilidades ativas (com vídeos curtos demonstrando o Rain Dance ou Titanium Aura).
+
+Calculadora de Build: O usuário seleciona 3 skills (simulando a restrição do mod) e o site mostra quais sinergias (ex: "Iron Will") ele desbloqueia.
+
+💬 Fase 4: Conexão e Comunidade (O Diferencial)
+Aqui é onde o site deixa de ser estático e vira uma rede social.
+
+1. "A Taverna" (Fórum Simplificado)
+Em vez de um fórum complexo, crie um feed estilo Reddit/Twitter.
+
+Categorias: Sugestões de Features, Bugs, Builds, Off-topic.
+
+Upvote/Downvote: As melhores sugestões sobem e você (admin) pode marcar como "Em Desenvolvimento" ou "Implementado".
+
+2. Perfil do Jogador (Cartão de Aventureiro)
+Quando o usuário loga, ele tem um "Cartão de Guilda".
+
+Skin 3D: A skin do Minecraft dele girando.
+
+Badges (Conquistas): Badges manuais ou automáticas (ex: "Membro Fundador", "Caçador de Bugs", "Mestre da Wiki").
+
+Link com Discord: Mostra o cargo dele no seu servidor do Discord.
+
+3. Sistema de "Reputação" (Gamificação do Site)
+Toda interação no site (postar, comentar, receber like) dá pontos de "Reputação".
+
+Níveis de reputação no site desbloqueiam molduras de avatar ou cores de nome no chat.
+
+✨ Fase 5: Funções Criativas e Avançadas
+1. "Server Status & Leaderboard" (Se houver servidor oficial)
+Se você tiver um servidor rodando o mod, use a query do Minecraft para mostrar no header do site: "15 Aventureiros Online agora".
+
+Ranking: Top 10 jogadores com maior nível total (requer integração de API do mod para o banco de dados do site).
+
+2. "Suggest-o-Matic" (Sugestões de Skills)
+Um formulário gamificado onde os usuários podem sugerir novas Skills ou Perks.
+
+Outros usuários votam. Se uma ideia for muito votada, ela ganha destaque na Home.
+
+3. Galeria da Comunidade
+Uma seção estilo Instagram/Pinterest onde os jogadores postam prints das construções (Skill Builder) ou drops épicos (Skill Fisher).
+
+📅 Plano de Execução (Roadmap)
+Semana 1: Setup e Design System
+Iniciar projeto Next.js + Tailwind.
+
+Configurar Supabase e Clerk (Auth).
+
+Criar os componentes base (Botões, Cards, Navbar RPG).
+
+Definir a paleta de cores baseada nos ícones do mod.
+
+Semana 2: Conteúdo Estático (Wiki e Blog)
+Criar a estrutura MDX ou Sanity para os posts.
+
+Desenvolver a página de "Skills" com as árvores visuais e gifs das habilidades.
+
+Criar a página de Download com instruções claras de instalação (Fabric + API).
+
+Semana 3: O Social (Taverna e Perfil)
+Criar as tabelas no Supabase (posts, comments, users, badges).
+
+Desenvolver o sistema de Perfil com renderizador de Skin 3D.
+
+Criar o feed da "Taverna" com criação de posts e sistema de likes.
+
+Semana 4: Polimento e Integrações
+Implementar a lógica de "Desafios do Dia" (pode ser manual no início, via painel admin).
+
+Adicionar animações com Framer Motion (transições de página, hover effects).
+
+Otimização de SEO (para acharem seu mod no Google).
+
+Lançamento!
+
+💡 Ideia Bônus: Integração Mod <-> Site
+Você pode criar um comando no jogo /murilloskills link que gera um código. O usuário coloca esse código no site e o site puxa os níveis dele (Miner 50, Warrior 100) para exibir no perfil do site. Isso exigiria criar um pequeno endpoint de API no site e uma requisição HTTP simples no Java do mod.
